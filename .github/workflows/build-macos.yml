@@ -1,0 +1,39 @@
+
+name: Build SONORA for macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build SONORA
+        run: |
+          xcodebuild \
+            -project SONORA.xcodeproj \
+            -scheme SONORA \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package app
+        run: |
+          APP="build/Build/Products/Release/SONORA.app"
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" SONORA-macOS.zip
+
+      - name: Upload SONORA.app
+        uses: actions/upload-artifact@v4
+        with:
+          name: SONORA-macOS-app
+          path: SONORA-macOS.zip
+          if-no-files-found: error
+          retention-days: 14
